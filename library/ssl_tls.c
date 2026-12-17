@@ -6165,7 +6165,7 @@ static int tls_prf_generic(mbedtls_md_type_t md_type,
 
         status = psa_import_key(&key_attributes, secret, slen, &master_key);
         if (status != PSA_SUCCESS) {
-            return MBEDTLS_ERR_SSL_HW_ACCEL_FAILED;
+            return PSA_TO_MBEDTLS_ERR(status);
         }
     }
 
@@ -6180,27 +6180,27 @@ static int tls_prf_generic(mbedtls_md_type_t md_type,
     if (status != PSA_SUCCESS) {
         psa_key_derivation_abort(&derivation);
         psa_destroy_key(master_key);
-        return MBEDTLS_ERR_SSL_HW_ACCEL_FAILED;
+        return PSA_TO_MBEDTLS_ERR(status);
     }
 
     status = psa_key_derivation_output_bytes(&derivation, dstbuf, dlen);
     if (status != PSA_SUCCESS) {
         psa_key_derivation_abort(&derivation);
         psa_destroy_key(master_key);
-        return MBEDTLS_ERR_SSL_HW_ACCEL_FAILED;
+        return PSA_TO_MBEDTLS_ERR(status);
     }
 
     status = psa_key_derivation_abort(&derivation);
     if (status != PSA_SUCCESS) {
         psa_destroy_key(master_key);
-        return MBEDTLS_ERR_SSL_HW_ACCEL_FAILED;
+        return PSA_TO_MBEDTLS_ERR(status);
     }
 
     if (!mbedtls_svc_key_id_is_null(master_key)) {
         status = psa_destroy_key(master_key);
     }
     if (status != PSA_SUCCESS) {
-        return MBEDTLS_ERR_SSL_HW_ACCEL_FAILED;
+        return PSA_TO_MBEDTLS_ERR(status);
     }
 
     return 0;
@@ -7254,6 +7254,7 @@ static int ssl_calc_finished_tls_generic(mbedtls_ssl_context *ssl, void *ctx,
     unsigned int len = 12;
     const char *sender;
     psa_status_t status;
+    int ret = MBEDTLS_ERR_ERROR_CORRUPTION_DETECTED;
     psa_hash_operation_t *hs_op = ctx;
     psa_hash_operation_t cloned_op = PSA_HASH_OPERATION_INIT;
     size_t hash_size;
@@ -7271,11 +7272,13 @@ static int ssl_calc_finished_tls_generic(mbedtls_ssl_context *ssl, void *ctx,
 
     status = psa_hash_clone(hs_op, &cloned_op);
     if (status != PSA_SUCCESS) {
+        ret = PSA_TO_MBEDTLS_ERR(status);
         goto exit;
     }
 
     status = psa_hash_finish(&cloned_op, padbuf, hlen, &hash_size);
     if (status != PSA_SUCCESS) {
+        ret = PSA_TO_MBEDTLS_ERR(status);
         goto exit;
     }
     MBEDTLS_SSL_DEBUG_BUF(3, "PSA calculated padbuf", padbuf, hlen);
@@ -7287,8 +7290,11 @@ static int ssl_calc_finished_tls_generic(mbedtls_ssl_context *ssl, void *ctx,
      *   hash = PRF( master, finished_label,
      *               Hash( handshake ) )[0.11]
      */
-    ssl->handshake->tls_prf(session->master, 48, sender,
-                            padbuf, hlen, buf, len);
+    ret = ssl->handshake->tls_prf(session->master, 48, sender,
+                                  padbuf, hlen, buf, len);
+    if (ret != 0) {
+        goto exit;
+    }
 
     MBEDTLS_SSL_DEBUG_BUF(3, "calc finished result", buf, len);
 
@@ -7298,7 +7304,7 @@ static int ssl_calc_finished_tls_generic(mbedtls_ssl_context *ssl, void *ctx,
 
 exit:
     psa_hash_abort(&cloned_op);
-    return PSA_TO_MBEDTLS_ERR(status);
+    return ret;
 }
 
 #if defined(PSA_WANT_ALG_SHA_256)
