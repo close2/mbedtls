@@ -7950,7 +7950,7 @@ static int ssl_tls12_populate_transform(mbedtls_ssl_transform *transform,
     transform->psa_alg = alg;
 
     if (alg != MBEDTLS_SSL_NULL_CIPHER) {
-        psa_set_key_usage_flags(&attributes, PSA_KEY_USAGE_ENCRYPT);
+        psa_set_key_usage_flags(&attributes, PSA_KEY_USAGE_ENCRYPT | PSA_KEY_USAGE_EXPORT);
         psa_set_key_algorithm(&attributes, alg);
         psa_set_key_type(&attributes, key_type);
 
@@ -7964,7 +7964,7 @@ static int ssl_tls12_populate_transform(mbedtls_ssl_transform *transform,
             goto end;
         }
 
-        psa_set_key_usage_flags(&attributes, PSA_KEY_USAGE_DECRYPT);
+        psa_set_key_usage_flags(&attributes, PSA_KEY_USAGE_DECRYPT | PSA_KEY_USAGE_EXPORT);
 
         if ((status = psa_import_key(&attributes,
                                      key2,
