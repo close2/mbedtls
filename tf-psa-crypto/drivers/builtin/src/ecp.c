@@ -34,7 +34,9 @@
 #if defined(MBEDTLS_ECP_LIGHT)
 
 #include "mbedtls/private/ecp.h"
+#if defined(ESP_PLATFORM)
 #include "mbedtls/ecp.h"
+#endif
 #include "mbedtls/threading.h"
 #include "mbedtls/platform_util.h"
 #include "mbedtls/private/error_common.h"

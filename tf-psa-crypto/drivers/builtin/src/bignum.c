@@ -26,7 +26,9 @@
 #if defined(MBEDTLS_BIGNUM_C)
 
 #include "mbedtls/private/bignum.h"
+#if defined(ESP_PLATFORM)
 #include "mbedtls/bignum.h"
+#endif
 #include "bignum_core.h"
 #include "bignum_internal.h"
 #include "bn_mul.h"
